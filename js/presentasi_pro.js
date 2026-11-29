@@ -54,11 +54,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => (n < 10 ? '0' + n : '' + n);
   function myName() { try { return PPStore.data.name || 'Siswa'; } catch (e) { return 'Siswa'; } }
+  /* guru = login PIN milik game (PPGuru, js/guru.js). Cek avatar tidak dipakai karena bisa dipilih siapa saja. */
   function isGuru() {
-    try {
-      if (typeof PPStore.isGuru === 'function') return !!PPStore.isGuru();
-      return (PPStore.data.avatar || '').startsWith('guru');
-    } catch (e) { return false; }
+    try { return !!(window.PPGuru && typeof PPGuru.isGuru === 'function' && PPGuru.isGuru()); } catch (e) { return false; }
   }
   function inisial(n) {
     const k = String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x.charAt(0)).join('');
@@ -898,7 +896,7 @@
   /* =========================================================
      LAYAR "PRESENTASI KELAS"
      ========================================================= */
-  PP.screens.presentasi = function () {
+  const layarPresentasi = function () {
     const inst = {
       html:
         '<div class="ppx-wrap" id="ppxWrap">' +
@@ -908,7 +906,8 @@
 
         '<div id="ppxV1">' +
         '<div class="ppx-flt"><select id="ppxSel" aria-label="Filter penyaji"><option value="">Semua penyaji</option></select>' +
-        '<button class="ppx-chip" id="ppxProf" type="button">👤 Profil</button></div>' +
+        '<button class="ppx-chip" id="ppxProf" type="button">👤 Profil</button>' +
+        '<button class="ppx-chip" id="ppxGuruBtn" type="button" hidden>🔑 Masuk Guru</button></div>' +
         '<div class="ppx-nb" id="ppxNb" hidden></div>' +
         '<div class="ppx-bar"><button class="ppx-btn" id="ppxFotoBtn" type="button">📷 Tambah Foto <small>(boleh banyak)</small></button>' +
         '<button class="ppx-btn" id="ppxVidBtn" type="button">🎬 Video / Slide / Link</button></div>' +
@@ -1147,6 +1146,11 @@
         sel.onchange = function () { filter = sel.value; render(); };
         q('#ppxProf').onclick = function () { bukaProfil(null); };
         if (guru) q('#ppxProf').hidden = true;
+        const ht = document.getElementById('hudTitle'); if (ht) ht.textContent = 'Presentasi Kelas';
+        if (!guru && window.PPGuru && typeof PPGuru.login === 'function') {
+          const gb = q('#ppxGuruBtn'); gb.hidden = false;
+          gb.onclick = function () { PPGuru.login(function (ok) { if (ok) PP.go('presentasi_kelas'); }); };
+        }
 
         /* ---------- unggah ---------- */
         function tampilProg(ya) { prog.hidden = !ya; if (!ya) progFill.style.width = '0%'; }
@@ -1371,6 +1375,12 @@
     };
     return inst;
   };
+
+  /* Dibuka dari menu js/presentasi_hub.js lewat #presentasi_kelas. Nama 'presentasi' hanya diambil
+     bila menu hub belum ada, jadi urutan muat skrip tidak jadi masalah. */
+  layarPresentasi.__pro = true;
+  PP.screens.presentasi_kelas = layarPresentasi;
+  if (!PP.screens.presentasi || !PP.screens.presentasi.__hub) PP.screens.presentasi = layarPresentasi;
 
   PP.bukaSlideshow = function (sorted, i) { bukaPresentasi(sorted, i, {}); };
 })();
